@@ -1,9 +1,9 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { AppProvider, useAppContext } from "./app-context";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { AppProvider } from "./app-context";
 import { NotificationPanel } from "./notification-panel";
 import { QuickActionMenu } from "./quick-action-menu";
 import { SearchOverlay } from "./search-overlay";
@@ -17,13 +17,6 @@ function Shell({ children }: { children: React.ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const pathname = usePathname();
-  const router = useRouter();
-  const { visibleNavigation } = useAppContext();
-  useEffect(() => {
-    const permitted =
-      pathname === "/" || visibleNavigation.some((item) => pathname.startsWith(item.href));
-    if (!permitted) router.replace("/");
-  }, [pathname, router, visibleNavigation]);
   return (
     <div className="min-h-screen">
       <Sidebar
@@ -43,7 +36,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           onSearch={() => setSearchOpen(true)}
           onNotifications={() => setNotificationsOpen(true)}
         />
-        <main>
+        <main id="main-content" tabIndex={-1}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={pathname}
