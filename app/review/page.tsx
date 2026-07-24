@@ -1,5 +1,5 @@
-import { RoutePlaceholder } from "@/src/components/route-placeholder";
+import { ReviewWorkspace } from "./review-workspace";
 
 export default function ReviewPage() {
-  return <RoutePlaceholder title="Review" description="Review workspace infrastructure." />;
+  return <ReviewWorkspace />;
 }
