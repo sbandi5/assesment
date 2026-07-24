@@ -1,28 +1,11 @@
 "use client";
 
-import {
-  Bot,
-  FileStack,
-  FolderOpen,
-  Gauge,
-  HelpCircle,
-  Inbox,
-  Leaf,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Settings,
-  Sparkles,
-  Users,
-} from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { HelpCircle, Leaf, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useAppContext } from "./app-context";
 import { cn } from "@/lib/utils";
-
-const primaryItems = [
-  { label: "Overview", icon: Gauge, active: true },
-  { label: "Returns", icon: FileStack, count: 12 },
-  { label: "Documents", icon: FolderOpen, count: 4 },
-  { label: "Messages", icon: Inbox, count: 4 },
-  { label: "Clients", icon: Users },
-];
 
 export function Sidebar({
   collapsed,
@@ -35,96 +18,95 @@ export function Sidebar({
   onCollapse: () => void;
   onMobileClose: () => void;
 }) {
+  const pathname = usePathname();
+  const { visibleNavigation } = useAppContext();
   return (
     <>
-      {mobileOpen && (
-        <button
-          className="fixed inset-0 z-40 bg-black/35 lg:hidden"
-          onClick={onMobileClose}
-          aria-label="Close navigation"
-        />
-      )}
-      <aside
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.button
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] lg:hidden"
+            onClick={onMobileClose}
+            aria-label="Close navigation"
+          />
+        )}
+      </AnimatePresence>
+      <motion.aside
+        animate={{ width: collapsed ? 76 : 256 }}
+        transition={{ duration: 0.2, ease: "easeOut" }}
         className={cn(
-          "bg-sidebar text-sidebar-foreground fixed inset-y-0 left-0 z-50 flex flex-col transition-all duration-200 lg:translate-x-0",
-          collapsed ? "lg:w-[76px]" : "lg:w-64",
+          "bg-sidebar text-sidebar-foreground fixed inset-y-0 left-0 z-50 flex flex-col overflow-hidden shadow-xl lg:translate-x-0 lg:shadow-none",
           mobileOpen ? "w-64 translate-x-0" : "w-64 -translate-x-full",
+          "transition-transform duration-200",
         )}
       >
-        <div className="flex h-16 items-center border-b border-white/10 px-5">
+        <div className="flex h-16 shrink-0 items-center border-b border-white/10 px-[22px]">
           <div className="text-sidebar flex size-8 shrink-0 items-center justify-center rounded-lg bg-white">
             <Leaf className="size-4 fill-current" />
           </div>
-          {!collapsed && (
-            <span className="ml-3 text-lg font-semibold tracking-[-0.03em]">Ledgerly</span>
-          )}
-        </div>
-        <nav className="flex-1 space-y-1 p-3" aria-label="Main navigation">
-          {primaryItems.map(({ label, icon: Icon, active, count }) => (
-            <a
-              key={label}
-              href="#"
-              onClick={onMobileClose}
-              className={cn(
-                "group flex h-10 items-center rounded-lg px-3 text-sm font-medium text-white/70 transition-colors hover:bg-white/8 hover:text-white",
-                active && "bg-white/12 text-white",
-                collapsed && "lg:justify-center lg:px-0",
-              )}
-              aria-current={active ? "page" : undefined}
-            >
-              <Icon className="size-[18px] shrink-0" />
-              {!collapsed && (
-                <>
-                  <span className="ml-3">{label}</span>
-                  {count && (
-                    <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[11px]">
-                      {count}
-                    </span>
-                  )}
-                </>
-              )}
-            </a>
-          ))}
-          <div className="pt-5 pb-1">
+          <AnimatePresence initial={false}>
             {!collapsed && (
-              <p className="px-3 text-[10px] font-semibold tracking-[0.18em] text-white/35 uppercase">
-                Intelligence
-              </p>
+              <motion.span
+                initial={{ opacity: 0, x: -6 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0 }}
+                className="ml-3 text-lg font-semibold tracking-[-0.03em] whitespace-nowrap"
+              >
+                Ledgerly
+              </motion.span>
             )}
-          </div>
+          </AnimatePresence>
+        </div>
+        <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Main navigation">
+          {visibleNavigation.map(({ key, label, href, icon: Icon, badge }) => {
+            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+            return (
+              <Link
+                key={key}
+                href={href}
+                onClick={onMobileClose}
+                className={cn(
+                  "group relative flex h-10 items-center rounded-lg px-3 text-sm font-medium text-white/68 transition-[background-color,color,transform] hover:translate-x-0.5 hover:bg-white/8 hover:text-white",
+                  active && "bg-white/12 text-white",
+                  collapsed && "lg:justify-center lg:px-0",
+                )}
+                aria-current={active ? "page" : undefined}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="sidebar-active"
+                    className="absolute inset-y-2 left-0 w-0.5 rounded-r-full bg-emerald-300"
+                  />
+                )}
+                <Icon className="size-[18px] shrink-0" />
+                {!collapsed && (
+                  <>
+                    <span className="ml-3 whitespace-nowrap">{label}</span>
+                    {badge ? (
+                      <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[11px]">
+                        {badge}
+                      </span>
+                    ) : null}
+                  </>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="space-y-1 border-t border-white/10 p-3">
           <a
             href="#"
             className={cn(
-              "flex h-10 items-center rounded-lg px-3 text-sm font-medium text-white/70 hover:bg-white/8 hover:text-white",
+              "flex h-9 items-center rounded-lg px-3 text-sm text-white/60 hover:bg-white/8 hover:text-white",
               collapsed && "lg:justify-center lg:px-0",
             )}
           >
-            <Bot className="size-[18px]" />
-            {!collapsed && (
-              <>
-                <span className="ml-3">AI review</span>
-                <Sparkles className="ml-auto size-3.5 text-emerald-300" />
-              </>
-            )}
+            <HelpCircle className="size-4 shrink-0" />
+            {!collapsed && <span className="ml-3">Help center</span>}
           </a>
-        </nav>
-        <div className="space-y-1 border-t border-white/10 p-3">
-          {[
-            { label: "Settings", icon: Settings },
-            { label: "Help center", icon: HelpCircle },
-          ].map(({ label, icon: Icon }) => (
-            <a
-              key={label}
-              href="#"
-              className={cn(
-                "flex h-9 items-center rounded-lg px-3 text-sm text-white/60 hover:bg-white/8 hover:text-white",
-                collapsed && "lg:justify-center lg:px-0",
-              )}
-            >
-              <Icon className="size-4" />
-              {!collapsed && <span className="ml-3">{label}</span>}
-            </a>
-          ))}
           <button
             onClick={onCollapse}
             className="hidden h-9 w-full items-center rounded-lg px-3 text-sm text-white/60 hover:bg-white/8 hover:text-white lg:flex"
@@ -139,7 +121,7 @@ export function Sidebar({
             )}
           </button>
         </div>
-      </aside>
+      </motion.aside>
     </>
   );
 }
