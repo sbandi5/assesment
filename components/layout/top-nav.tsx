@@ -13,12 +13,27 @@ import {
   Sun,
   UserRound,
 } from "lucide-react";
-import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
 import { Breadcrumbs } from "./breadcrumbs";
 import { Button } from "@/components/ui/button";
 
 export function TopNav({ onMenu }: { onMenu: () => void }) {
-  const { resolvedTheme, setTheme } = useTheme();
+  const [isDark, setIsDark] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const stored = window.localStorage.getItem("ledgerly-theme");
+    return stored
+      ? stored === "dark"
+      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  });
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", isDark);
+  }, [isDark]);
+  const toggleTheme = () => {
+    const next = !isDark;
+    document.documentElement.classList.toggle("dark", next);
+    window.localStorage.setItem("ledgerly-theme", next ? "dark" : "light");
+    setIsDark(next);
+  };
   return (
     <header className="bg-background/92 sticky top-0 z-30 flex h-16 items-center border-b px-4 backdrop-blur-lg sm:px-6">
       <Button
@@ -46,17 +61,8 @@ export function TopNav({ onMenu }: { onMenu: () => void }) {
           <Bell className="size-[18px]" />
           <span className="border-background absolute top-2 right-2 size-2 rounded-full border-2 bg-red-500" />
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-          aria-label="Toggle theme"
-        >
-          {resolvedTheme === "dark" ? (
-            <Sun className="size-[18px]" />
-          ) : (
-            <Moon className="size-[18px]" />
-          )}
+        <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
+          {isDark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
         </Button>
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
