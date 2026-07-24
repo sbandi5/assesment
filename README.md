@@ -16,6 +16,13 @@ Ledgerly is the frontend foundation for an AI-assisted tax operations platform. 
 
 The project uses feature boundaries for product domains and centralized shell components for global behavior.
 
+Database and domain architecture:
+
+- [Domain model](docs/domain-model.md)
+- [PostgreSQL database design](docs/database-design.md)
+- [Database ER diagrams](docs/database-er-diagram.md)
+- [Architecture decisions](docs/database-decisions.md)
+
 ```text
 app/                              Route entry points and global styles
   ai-assistant/page.tsx
@@ -146,6 +153,23 @@ Quick actions are defined per role. The floating menu adapts immediately when th
 - `QuickActionMenu`: role-aware action launcher.
 
 Design primitives remain in `components/ui`; product-aware patterns belong in `components/shared` or their feature.
+
+## Enterprise component library
+
+The reusable component system is organized by interaction domain rather than by assessment challenge:
+
+- `components/forms`: validated form composition, inputs, selection controls, uploads, tags, dynamic arrays, and validation summaries.
+- `components/tables`: TanStack-powered sorting, filtering, pagination, resizing, selection, column visibility, bulk actions, and table states.
+- `components/documents`: document lists and a rendering-agnostic preview architecture with navigation, zoom, overlays, metadata, and versions.
+- `components/ai`: generic recommendations, confidence, reasoning, evidence, review, status, and human-override patterns.
+- `components/workflow`: timelines, steppers, progress, tasks, assignments, priorities, due dates, and approvals.
+- `components/feedback`: messages, conversations, notifications, comments, errors, empty states, and skeletons.
+- `components/cards`: dashboard-neutral metric, activity, action, deadline, attention, and progress cards.
+- `components/search`: generic search input, dialog, grouped results, filters, and recent searches.
+- `components/onboarding`: wizard, step, checklist, question, progress-sidebar, and completion patterns.
+- `components/charts`: lightweight accessible placeholders ready to be replaced by a charting library when requirements call for one.
+
+`components/index.ts` provides a consolidated export surface. The library uses React Hook Form and Zod for typed validation, TanStack Table for enterprise table state, Radix for accessible controls, Lucide for icons, and Motion for restrained transitions.
 
 ## Accessibility and interaction
 

@@ -3,3 +3,8 @@ dist
 .next
 .wrangler
 package-lock.json
+backend
+docs
+.mypy_cache
+.pytest_cache
+.ruff_cache
