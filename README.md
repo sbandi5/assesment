@@ -1,54 +1,175 @@
 # Ledgerly
 
-Frontend foundation for an AI-assisted tax operations platform. It is intentionally backend-free: users, documents, returns, tasks, messages, statuses, and AI suggestions are strongly typed mock data.
+Ledgerly is the frontend foundation for an AI-assisted tax operations platform. This stage intentionally contains no assessment-challenge business logic, backend, authentication, OCR, or AI integration. The application shell and all visible data are powered by typed mocks.
 
 ## Stack
 
 - Next.js 15 with App Router and React 19
-- TypeScript in strict mode with `@/*` absolute imports
+- Strict TypeScript with `@/*` absolute imports
 - Tailwind CSS v4 and shadcn/ui conventions
-- Radix primitives for accessible overlays and menus
-- `next-themes` for light, dark, and system themes
+- Radix primitives for accessible menus and overlays
+- Lucide React icons
+- Motion for restrained layout and overlay transitions
 - ESLint and Prettier
 
 ## Architecture
 
-The project uses feature-based boundaries. Product behavior stays close to its domain, while primitives and cross-feature building blocks remain shared.
+The project uses feature boundaries for product domains and centralized shell components for global behavior.
 
 ```text
-app/                         Routes, global styles, metadata, loading UI
+app/                              Route entry points and global styles
+  ai-assistant/page.tsx
+  documents/page.tsx
+  messages/page.tsx
+  reports/page.tsx
+  returns/page.tsx
+  settings/page.tsx
+  tasks/page.tsx
 components/
-  layout/                    App shell, navigation, breadcrumbs, page layout
-  providers/                 Global React providers
-  shared/                    Cross-feature product components
-  ui/                        Design-system primitives (shadcn style)
+  layout/                         Reusable application shell
+    app-context.tsx               Role and notification state
+    app-shell.tsx                 Global composition and page transitions
+    breadcrumbs.tsx               Path-aware orientation
+    notification-panel.tsx        Filterable notification drawer
+    page-layout.tsx               PageLayout, Toolbar, ContentSection
+    quick-action-menu.tsx         Role-aware floating actions
+    role-switcher.tsx             Mock role selection
+    search-overlay.tsx            Grouped global search
+    sidebar.tsx                   Desktop, collapsed, and mobile navigation
+    top-nav.tsx                   Workspace and account controls
+  shared/                         Cross-feature product patterns
+  ui/                             Low-level design-system primitives
 features/
-  dashboard/                 Dashboard UI and domain presentation
-  documents/                 Document workflows and source traceability
-  returns/                   Return preparation and review
-  messages/                  Client and internal collaboration
-  onboarding/                First-run client workflow
-  ai/                        AI suggestions, evidence, and approval flows
-  shared/api/                Typed mock datasets and API facade
-types/                       Shared domain contracts
-lib/                         Environment, formatting, and utilities
+  shared/api/navigation-data.ts   Navigation, search, action, and notification mocks
+  shared/components/              Reusable page framework
+types/
+  navigation.ts                   Shell contracts
+  domain.ts                       Product-domain contracts
 ```
 
-## Mock API
+Routes stay intentionally thin. Shared behavior belongs in `components/layout`, while future challenge-specific UI should be added under its matching `features` directory.
 
-`features/shared/api/mock-data.ts` is the local source of truth. `mock-api.ts` exposes asynchronous, typed methods and simulates network latency, so components can later move to `fetch` or a query client without changing domain contracts. No OCR, authentication, AI inference, persistence, or external network calls are implemented.
+## Navigation architecture
 
-## Design system
+`navigation-data.ts` is the single source of truth for sidebar items. Each item declares:
 
-CSS variables in `app/globals.css` define semantic colors for both themes. `components/ui` contains reusable buttons, cards, badges, tables, dialogs, and skeletons. `components/shared` contains product-level patterns including `SectionCard`, `EmptyState`, `StatusBadge`, and `ProgressIndicator`.
+- a stable key and route;
+- a Lucide icon and user-facing label;
+- the roles allowed to see it;
+- an optional mock count.
 
-## Add a feature
+`Sidebar` filters this configuration through `AppContext`, resolves active state from `usePathname`, and supports expanded, collapsed, and mobile-drawer modes. The shell owns responsive content offsets so individual pages do not need sidebar awareness.
 
-1. Add domain types to `types/domain.ts` or a feature-local `types.ts`.
-2. Create `features/<feature-name>` with `components`, `api`, and `hooks` only as needed.
-3. Extend mock data and the facade before wiring UI.
-4. Compose existing primitives; avoid feature-specific styling in `components/ui`.
-5. Add the route in `app` and keep route files thin.
+## Routing
+
+The App Router provides clean routes for all product areas:
+
+| Area         | Route           |
+| ------------ | --------------- |
+| Dashboard    | `/`             |
+| Returns      | `/returns`      |
+| Documents    | `/documents`    |
+| Messages     | `/messages`     |
+| Tasks        | `/tasks`        |
+| AI Assistant | `/ai-assistant` |
+| Reports      | `/reports`      |
+| Settings     | `/settings`     |
+
+Every route uses the same shell from the root layout. Placeholder pages compose `PageLayout`, `Toolbar`, `ContentSection`, and `EmptyState`, providing a consistent frame for future challenge implementations without duplicating layout code.
+
+## Layout system
+
+```text
+RootLayout
+└── AppShell
+    └── AppProvider
+        └── Shell
+            ├── Sidebar
+            ├── TopNav
+            │   ├── Breadcrumbs
+            │   ├── Global search trigger
+            │   ├── Workspace control
+            │   ├── RoleSwitcher
+            │   ├── Notification trigger
+            │   ├── Theme toggle
+            │   └── Profile menu
+            ├── Routed page content
+            ├── QuickActionMenu
+            ├── SearchOverlay
+            └── NotificationPanel
+```
+
+Desktop uses an expandable 256px sidebar that collapses to 76px. Tablet and mobile use an animated off-canvas drawer. Content containers set readable maximum widths and responsive page padding. Tables retain horizontal overflow behavior on small screens.
+
+## Role switching and permissions
+
+The mock role switcher supports:
+
+- Client
+- Tax Preparer
+- Reviewer
+- Administrator
+
+Changing roles immediately recalculates visible navigation and quick actions. Reports are restricted to reviewers and administrators; the AI Assistant is available only to staff roles. If a role change makes the current route unavailable, the shell safely returns the user to Dashboard.
+
+This is presentation-layer permission modeling only. It is not authentication or a security boundary.
+
+## Global search
+
+The search overlay opens from the top navigation or with `Cmd/Ctrl + K`. Mock results cover returns, clients, documents, tasks, messages, and AI suggestions. Results are filtered locally, grouped by category, and use existing routes so every selection remains navigable.
+
+Search state is deliberately local to the overlay. Replacing the mock array with an API or search service later will not require restructuring the shell.
+
+## Notifications and quick actions
+
+The notification center uses typed mock data and supports:
+
+- unread counts;
+- all/unread filters;
+- marking one notification as read;
+- marking every notification as read;
+- navigation to the related product area.
+
+Quick actions are defined per role. The floating menu adapts immediately when the active role changes and provides a consistent future entry point for upload, messaging, task, review, and AI workflows.
+
+## Component hierarchy
+
+- `PageLayout`: standard page width, header, toolbar, and content rhythm.
+- `PageHeader`: title, description, eyebrow, and page-level actions.
+- `Toolbar`: responsive search, filter, and bulk-action surface.
+- `ContentSection`: bordered content region with heading and optional action.
+- `Sidebar` and `TopNav`: persistent global navigation.
+- `Breadcrumbs`: generated from the current path and ready for deeper object routes.
+- `RoleSwitcher`: mock context and permission selector.
+- `SearchOverlay`: keyboard-accessible grouped search.
+- `NotificationPanel`: animated, filterable side panel.
+- `QuickActionMenu`: role-aware action launcher.
+
+Design primitives remain in `components/ui`; product-aware patterns belong in `components/shared` or their feature.
+
+## Accessibility and interaction
+
+- Semantic navigation landmarks and labeled dialogs.
+- Keyboard-accessible Radix menus and profile controls.
+- Visible focus rings on interactive elements.
+- `Escape` closes global search; `Cmd/Ctrl + K` opens it.
+- Color is never the only active or unread indicator.
+- Motion is short and functional, with reduced-motion behavior respected globally.
+- Mobile overlays provide explicit dismissal controls and large touch targets.
+- Light and dark themes use semantic CSS variables and device-local preference storage.
+
+## Mock data
+
+`features/shared/api/navigation-data.ts` contains shell-specific JSON-like records. `features/shared/api/mock-data.ts` contains strongly typed domain fixtures, and `mock-api.ts` provides asynchronous mock methods with simulated latency.
+
+## Adding a future challenge
+
+1. Keep the route entry point thin.
+2. Add challenge behavior under the relevant `features/<feature>` directory.
+3. Extend typed mock data before connecting UI.
+4. Compose the existing page framework and design primitives.
+5. Add navigation only through the centralized configuration.
+6. Keep role visibility explicit and treat it as mock UX behavior, not authorization.
 
 ## Environment
 
