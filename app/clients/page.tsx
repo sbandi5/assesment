@@ -1,5 +1,5 @@
-import { RoutePlaceholder } from "@/src/components/route-placeholder";
+import { ClientManagement } from "./client-management";
 
 export default function ClientsPage() {
-  return <RoutePlaceholder title="Clients" description="Client workspace infrastructure." />;
+  return <ClientManagement />;
 }
