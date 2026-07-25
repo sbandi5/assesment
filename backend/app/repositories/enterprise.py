@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, TypeVar, cast
 from uuid import UUID
 
 from sqlalchemy import asc, desc, func, or_, select, update
@@ -147,12 +147,15 @@ class EnterpriseRepository(BaseRepository[object]):
         )
 
     async def get_task(self, task_id: UUID, firm_id: UUID) -> Task | None:
-        return await self.session.scalar(
-            select(Task).where(
-                Task.id == task_id,
-                Task.firm_id == firm_id,
-                Task.deleted_at.is_(None),
-            )
+        return cast(
+            Task | None,
+            await self.session.scalar(
+                select(Task).where(
+                    Task.id == task_id,
+                    Task.firm_id == firm_id,
+                    Task.deleted_at.is_(None),
+                )
+            ),
         )
 
     async def create_task(self, values: dict[str, object]) -> Task:
@@ -199,12 +202,15 @@ class EnterpriseRepository(BaseRepository[object]):
     async def get_notification(
         self, notification_id: UUID, firm_id: UUID, recipient_id: UUID
     ) -> Notification | None:
-        return await self.session.scalar(
-            select(Notification).where(
-                Notification.id == notification_id,
-                Notification.firm_id == firm_id,
-                Notification.recipient_id == recipient_id,
-            )
+        return cast(
+            Notification | None,
+            await self.session.scalar(
+                select(Notification).where(
+                    Notification.id == notification_id,
+                    Notification.firm_id == firm_id,
+                    Notification.recipient_id == recipient_id,
+                )
+            ),
         )
 
     async def mark_notifications_read(
@@ -251,11 +257,14 @@ class EnterpriseRepository(BaseRepository[object]):
         )
 
     async def get_ai_run(self, run_id: UUID, firm_id: UUID) -> AIProcessingRun | None:
-        return await self.session.scalar(
-            select(AIProcessingRun).where(
-                AIProcessingRun.id == run_id,
-                AIProcessingRun.firm_id == firm_id,
-            )
+        return cast(
+            AIProcessingRun | None,
+            await self.session.scalar(
+                select(AIProcessingRun).where(
+                    AIProcessingRun.id == run_id,
+                    AIProcessingRun.firm_id == firm_id,
+                )
+            ),
         )
 
     async def create_ai_run(self, values: dict[str, object]) -> AIProcessingRun:
@@ -304,11 +313,14 @@ class EnterpriseRepository(BaseRepository[object]):
     async def get_recommendation(
         self, recommendation_id: UUID, firm_id: UUID
     ) -> AIRecommendation | None:
-        return await self.session.scalar(
-            select(AIRecommendation).where(
-                AIRecommendation.id == recommendation_id,
-                AIRecommendation.firm_id == firm_id,
-            )
+        return cast(
+            AIRecommendation | None,
+            await self.session.scalar(
+                select(AIRecommendation).where(
+                    AIRecommendation.id == recommendation_id,
+                    AIRecommendation.firm_id == firm_id,
+                )
+            ),
         )
 
     async def overview_counts(

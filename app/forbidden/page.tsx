@@ -9,7 +9,7 @@ export default function ForbiddenPage() {
         <p className="text-muted-foreground mt-2 text-sm">
           Your placeholder session does not permit this action.
         </p>
-        <Link href="/" className="text-primary mt-4 inline-block text-sm font-medium">
+        <Link href="/dashboard" className="text-primary mt-4 inline-block text-sm font-medium">
           Return to dashboard
         </Link>
       </div>

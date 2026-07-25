@@ -20,7 +20,6 @@ import { useEffect, useState } from "react";
 import { DeadlineCard, MetricCard, QuickActionCard, RecentActivityCard } from "@/components/cards";
 import { BarChartPlaceholder } from "@/components/charts";
 import { DashboardSkeleton } from "@/components/feedback/skeletons";
-import { NoDocuments, NoTasks } from "@/components/feedback/states";
 import { ContentContainer } from "@/components/layout/content-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -375,10 +374,7 @@ export function DashboardWorkspace() {
                   </Badge>
                 </CardHeader>
                 <CardContent>
-                  {initialTasks.length === 0 ? (
-                    <NoTasks />
-                  ) : (
-                    <div className="divide-y">
+                  <div className="divide-y">
                       {initialTasks.map((task) => {
                         const complete = completedTasks.includes(task.id);
                         return (
@@ -417,8 +413,7 @@ export function DashboardWorkspace() {
                           </label>
                         );
                       })}
-                    </div>
-                  )}
+                  </div>
                 </CardContent>
               </Card>
 
@@ -428,15 +423,12 @@ export function DashboardWorkspace() {
                     <CardTitle>Recent documents</CardTitle>
                     <CardDescription>New and recently reviewed client files</CardDescription>
                   </div>
-                  <Button variant="ghost" size="sm">
+                  <Button variant="ghost" size="sm" onClick={() => router.push("/documents")}>
                     Browse <ArrowUpRight className="size-3.5" />
                   </Button>
                 </CardHeader>
                 <CardContent>
-                  {documents.length === 0 ? (
-                    <NoDocuments />
-                  ) : (
-                    <div className="space-y-2">
+                  <div className="space-y-2">
                       {documents.map((document) => (
                         <button
                           key={document.name}
@@ -466,8 +458,7 @@ export function DashboardWorkspace() {
                           </Badge>
                         </button>
                       ))}
-                    </div>
-                  )}
+                  </div>
                 </CardContent>
               </Card>
             </section>

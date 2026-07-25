@@ -1,209 +1,173 @@
 # Ledgerly
 
-Ledgerly is the frontend foundation for an AI-assisted tax operations platform. This stage intentionally contains no assessment-challenge business logic, backend, authentication, OCR, or AI integration. The application shell and all visible data are powered by typed mocks.
+Ledgerly is an executive-demo implementation of an AI-assisted tax operations workspace. It combines a production-style Next.js frontend, typed mock product data, and a FastAPI document-review service foundation.
 
-## Stack
+![Ledgerly dashboard](docs/screenshots/dashboard.jpg)
 
-- Next.js 15 with App Router and React 19
-- Strict TypeScript with `@/*` absolute imports
-- Tailwind CSS v4 and shadcn/ui conventions
-- Radix primitives for accessible menus and overlays
-- Lucide React icons
-- Motion for restrained layout and overlay transitions
-- ESLint and Prettier
+![Ledgerly client management](docs/screenshots/clients.jpg)
+
+## Features
+
+- Executive dashboard with KPIs, return-status and AI-confidence charts, deadlines, activity, tasks, documents, and quick actions
+- Enterprise client management with search, filtering, sorting, pagination, create/edit dialogs, delete confirmation, and a tabbed details drawer
+- Tax return list and return-detail workflow
+- Three-panel AI document review workspace with source navigation, zoom/page controls, evidence, confidence, recommendation decisions, and audit history
+- Task table and board views, task details, validation, checklists, comments, assignment, and status controls
+- Global search, searchable notification center, role-aware navigation, breadcrumbs, dark mode, and responsive mobile navigation
+- Loading, empty, offline, unauthorized, forbidden, error, and not-found experiences
+- Typed document-processing and recommendation API examples
 
 ## Architecture
 
-The project uses feature boundaries for product domains and centralized shell components for global behavior.
-
-Database and domain architecture:
-
-- [Domain model](docs/domain-model.md)
-- [PostgreSQL database design](docs/database-design.md)
-- [Database ER diagrams](docs/database-er-diagram.md)
-- [Architecture decisions](docs/database-decisions.md)
-
 ```text
-app/                              Route entry points and global styles
-  ai-assistant/page.tsx
-  documents/page.tsx
-  messages/page.tsx
-  reports/page.tsx
-  returns/page.tsx
-  settings/page.tsx
-  tasks/page.tsx
+app/                    Next.js App Router pages, route handlers, and fallbacks
 components/
-  layout/                         Reusable application shell
-    app-context.tsx               Role and notification state
-    app-shell.tsx                 Global composition and page transitions
-    breadcrumbs.tsx               Path-aware orientation
-    notification-panel.tsx        Filterable notification drawer
-    page-layout.tsx               PageLayout, Toolbar, ContentSection
-    quick-action-menu.tsx         Role-aware floating actions
-    role-switcher.tsx             Mock role selection
-    search-overlay.tsx            Grouped global search
-    sidebar.tsx                   Desktop, collapsed, and mobile navigation
-    top-nav.tsx                   Workspace and account controls
-  shared/                         Cross-feature product patterns
-  ui/                             Low-level design-system primitives
+  layout/               Application shell, navigation, search, notifications
+  ui/                   Low-level design-system primitives
+  forms|tables|.../     Reusable enterprise component families
 features/
-  shared/api/navigation-data.ts   Navigation, search, action, and notification mocks
-  shared/components/              Reusable page framework
-types/
-  navigation.ts                   Shell contracts
-  domain.ts                       Product-domain contracts
+  dashboard/            Dashboard experience
+  documents/            Document collection experience
+  notifications/        Notification center
+  returns/              Return list and detail experiences
+  search/               Global and advanced search
+  tasks/                Task workflow
+  shared/               Typed fixtures and shared page patterns
+src/
+  api/                  HTTP client, errors, and query keys
+  hooks/                Query and domain hooks
+  providers/            Application, theme, query, and error providers
+  services/             Typed service contracts
+  stores/               Local UI state
+backend/
+  app/api/              Versioned FastAPI routers
+  app/repositories/     Data-access layer
+  app/services/         Document-review business orchestration
+  app/schemas/          Pydantic request and response contracts
+  app/models/           SQLAlchemy domain models
+  alembic/              PostgreSQL migrations
+docs/                   API, database, demo, and design documentation
 ```
 
-Routes stay intentionally thin. Shared behavior belongs in `components/layout`, while future challenge-specific UI should be added under its matching `features` directory.
+Routes remain thin and delegate product behavior to feature modules. Shared shell behavior lives in `components/layout`; reusable product patterns live in the component library; network access is isolated behind typed services and TanStack Query hooks.
 
-## Navigation architecture
+## Installation
 
-`navigation-data.ts` is the single source of truth for sidebar items. Each item declares:
+### Frontend
 
-- a stable key and route;
-- a Lucide icon and user-facing label;
-- the roles allowed to see it;
-- an optional mock count.
-
-`Sidebar` filters this configuration through `AppContext`, resolves active state from `usePathname`, and supports expanded, collapsed, and mobile-drawer modes. The shell owns responsive content offsets so individual pages do not need sidebar awareness.
-
-## Routing
-
-The App Router provides clean routes for all product areas:
-
-| Area         | Route           |
-| ------------ | --------------- |
-| Dashboard    | `/`             |
-| Returns      | `/returns`      |
-| Documents    | `/documents`    |
-| Messages     | `/messages`     |
-| Tasks        | `/tasks`        |
-| AI Assistant | `/ai-assistant` |
-| Reports      | `/reports`      |
-| Settings     | `/settings`     |
-
-Every route uses the same shell from the root layout. Placeholder pages compose `PageLayout`, `Toolbar`, `ContentSection`, and `EmptyState`, providing a consistent frame for future challenge implementations without duplicating layout code.
-
-## Layout system
-
-```text
-RootLayout
-└── AppShell
-    └── AppProvider
-        └── Shell
-            ├── Sidebar
-            ├── TopNav
-            │   ├── Breadcrumbs
-            │   ├── Global search trigger
-            │   ├── Workspace control
-            │   ├── RoleSwitcher
-            │   ├── Notification trigger
-            │   ├── Theme toggle
-            │   └── Profile menu
-            ├── Routed page content
-            ├── QuickActionMenu
-            ├── SearchOverlay
-            └── NotificationPanel
-```
-
-Desktop uses an expandable 256px sidebar that collapses to 76px. Tablet and mobile use an animated off-canvas drawer. Content containers set readable maximum widths and responsive page padding. Tables retain horizontal overflow behavior on small screens.
-
-## Role switching and permissions
-
-The mock role switcher supports:
-
-- Client
-- Tax Preparer
-- Reviewer
-- Administrator
-
-Changing roles immediately recalculates visible navigation and quick actions. Reports are restricted to reviewers and administrators; the AI Assistant is available only to staff roles. If a role change makes the current route unavailable, the shell safely returns the user to Dashboard.
-
-This is presentation-layer permission modeling only. It is not authentication or a security boundary.
-
-## Global search
-
-The search overlay opens from the top navigation or with `Cmd/Ctrl + K`. Mock results cover returns, clients, documents, tasks, messages, and AI suggestions. Results are filtered locally, grouped by category, and use existing routes so every selection remains navigable.
-
-Search state is deliberately local to the overlay. Replacing the mock array with an API or search service later will not require restructuring the shell.
-
-## Notifications and quick actions
-
-The notification center uses typed mock data and supports:
-
-- unread counts;
-- all/unread filters;
-- marking one notification as read;
-- marking every notification as read;
-- navigation to the related product area.
-
-Quick actions are defined per role. The floating menu adapts immediately when the active role changes and provides a consistent future entry point for upload, messaging, task, review, and AI workflows.
-
-## Component hierarchy
-
-- `PageLayout`: standard page width, header, toolbar, and content rhythm.
-- `PageHeader`: title, description, eyebrow, and page-level actions.
-- `Toolbar`: responsive search, filter, and bulk-action surface.
-- `ContentSection`: bordered content region with heading and optional action.
-- `Sidebar` and `TopNav`: persistent global navigation.
-- `Breadcrumbs`: generated from the current path and ready for deeper object routes.
-- `RoleSwitcher`: mock context and permission selector.
-- `SearchOverlay`: keyboard-accessible grouped search.
-- `NotificationPanel`: animated, filterable side panel.
-- `QuickActionMenu`: role-aware action launcher.
-
-Design primitives remain in `components/ui`; product-aware patterns belong in `components/shared` or their feature.
-
-## Enterprise component library
-
-The reusable component system is organized by interaction domain rather than by assessment challenge:
-
-- `components/forms`: validated form composition, inputs, selection controls, uploads, tags, dynamic arrays, and validation summaries.
-- `components/tables`: TanStack-powered sorting, filtering, pagination, resizing, selection, column visibility, bulk actions, and table states.
-- `components/documents`: document lists and a rendering-agnostic preview architecture with navigation, zoom, overlays, metadata, and versions.
-- `components/ai`: generic recommendations, confidence, reasoning, evidence, review, status, and human-override patterns.
-- `components/workflow`: timelines, steppers, progress, tasks, assignments, priorities, due dates, and approvals.
-- `components/feedback`: messages, conversations, notifications, comments, errors, empty states, and skeletons.
-- `components/cards`: dashboard-neutral metric, activity, action, deadline, attention, and progress cards.
-- `components/search`: generic search input, dialog, grouped results, filters, and recent searches.
-- `components/onboarding`: wizard, step, checklist, question, progress-sidebar, and completion patterns.
-- `components/charts`: lightweight accessible placeholders ready to be replaced by a charting library when requirements call for one.
-
-`components/index.ts` provides a consolidated export surface. The library uses React Hook Form and Zod for typed validation, TanStack Table for enterprise table state, Radix for accessible controls, Lucide for icons, and Motion for restrained transitions.
-
-## Accessibility and interaction
-
-- Semantic navigation landmarks and labeled dialogs.
-- Keyboard-accessible Radix menus and profile controls.
-- Visible focus rings on interactive elements.
-- `Escape` closes global search; `Cmd/Ctrl + K` opens it.
-- Color is never the only active or unread indicator.
-- Motion is short and functional, with reduced-motion behavior respected globally.
-- Mobile overlays provide explicit dismissal controls and large touch targets.
-- Light and dark themes use semantic CSS variables and device-local preference storage.
-
-## Mock data
-
-`features/shared/api/navigation-data.ts` contains shell-specific JSON-like records. `features/shared/api/mock-data.ts` contains strongly typed domain fixtures, and `mock-api.ts` provides asynchronous mock methods with simulated latency.
-
-## Adding a future challenge
-
-1. Keep the route entry point thin.
-2. Add challenge behavior under the relevant `features/<feature>` directory.
-3. Extend typed mock data before connecting UI.
-4. Compose the existing page framework and design primitives.
-5. Add navigation only through the centralized configuration.
-6. Keep role visibility explicit and treat it as mock UX behavior, not authorization.
-
-## Environment
-
-Copy `.env.example` to `.env.local`. Only public, non-secret demo settings are currently accepted.
-
-## Development
+Requirements: Node.js 22.13 or newer.
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
+```
+
+The development server prints its local URL. Validation commands:
+
+```bash
+npx tsc --noEmit --incremental false
 npm run lint
 npm run build
+npm test
 ```
+
+### Backend
+
+Requirements: Python 3.12+, PostgreSQL 16+, and Docker for the supplied local database workflow.
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+cp .env.example .env
+docker compose up -d postgres
+alembic upgrade head
+uvicorn app.main:app --reload
+```
+
+Backend validation:
+
+```bash
+pytest
+ruff check .
+mypy app
+```
+
+## Routes
+
+| Experience | Route |
+| --- | --- |
+| Dashboard | `/dashboard` |
+| Clients | `/clients` |
+| Returns | `/returns` |
+| Return details | `/returns/:returnId` |
+| Documents | `/documents` |
+| AI document review | `/review` |
+| AI processing | `/ai-assistant` |
+| Tasks | `/tasks` |
+| Task details | `/tasks/:taskId` |
+| Notifications | `/notifications` |
+| Search | `/search` |
+| Messages, reports, settings, onboarding | Corresponding top-level route |
+
+`/` redirects to `/dashboard`.
+
+## API
+
+The frontend service base URL is configured with `NEXT_PUBLIC_API_URL` and defaults to `http://localhost:8000/api/v1`.
+
+Document-review endpoints:
+
+```text
+GET   /api/v1/documents
+GET   /api/v1/documents/{id}
+GET   /api/v1/documents/{id}/pages
+GET   /api/v1/documents/{id}/recommendations
+PATCH /api/v1/recommendations/{id}
+POST  /api/v1/recommendations/{id}/accept
+POST  /api/v1/recommendations/{id}/reject
+```
+
+FastAPI documentation is available at `/docs` and the OpenAPI document at `/openapi.json` while the backend is running. See [API specification](docs/API_SPECIFICATION.md) and [API examples](docs/API_EXAMPLES.md).
+
+## Demo flow
+
+1. Review dashboard KPIs, charts, deadlines, and quick actions.
+2. Open Clients and select Summit Ridge Partners.
+3. Use the Returns tab in the client drawer and open the federal return.
+4. Open the document-review workspace.
+5. Review confidence, extracted values, evidence, and recommendations.
+6. Continue to Tasks and finish at Notifications.
+
+The detailed presenter script is in [DEMO_FLOW.md](docs/DEMO_FLOW.md).
+
+## Accessibility and responsive behavior
+
+- Skip link and semantic landmarks
+- Keyboard-operable menus, tabs, dialogs, drawers, tables, and search
+- Visible focus treatment and labeled icon controls
+- Accessible status, loading, progress, and validation messaging
+- Reduced-motion support
+- Desktop, laptop, tablet, and mobile shell layouts
+- Horizontally scrollable tables at narrow widths
+
+## Known limitations
+
+- This is a case-study application, not a production tax filing system.
+- Most product data and actions are local mocks and reset after reload.
+- The document-review API requires PostgreSQL plus seeded data; without it, document and recommendation screens show their recoverable error state.
+- Authentication, authorization enforcement, OCR, file storage, and live AI inference are not implemented.
+- Upload, export, attachment, workspace, account, and some placeholder-module actions are intentionally presentation-only.
+- Messages, reports, settings, and onboarding are lightweight placeholders.
+- The deployed frontend does not include a hosted FastAPI/PostgreSQL environment.
+
+## Additional documentation
+
+- [Design system](docs/DESIGN_SYSTEM.md)
+- [Demo flow](docs/DEMO_FLOW.md)
+- [Domain model](docs/domain-model.md)
+- [Database design](docs/database-design.md)
+- [Database ER diagram](docs/database-er-diagram.md)
+- [Backend architecture](backend/docs/ARCHITECTURE.md)

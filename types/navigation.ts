@@ -3,7 +3,17 @@ import type { UserRole } from "@/types/domain";
 
 export type AppRole = Extract<UserRole, "client" | "preparer" | "reviewer"> | "administrator";
 export type NavKey =
-  "dashboard" | "returns" | "documents" | "messages" | "tasks" | "ai" | "reports" | "settings";
+  | "dashboard"
+  | "clients"
+  | "returns"
+  | "documents"
+  | "messages"
+  | "tasks"
+  | "review"
+  | "notifications"
+  | "ai"
+  | "reports"
+  | "settings";
 
 export interface NavigationItem {
   key: NavKey;
