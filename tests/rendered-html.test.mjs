@@ -1,31 +1,66 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import test from "node:test";
+import { dirname, resolve } from "node:path";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
 
-async function render(pathname = "/") {
-  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
-  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
-  const { default: worker } = await import(workerUrl.href);
+const port = 43119;
+const origin = `http://127.0.0.1:${port}`;
+const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+let server;
 
-  const backgroundTasks = [];
-  const response = await worker.fetch(
-    new Request(`http://localhost${pathname}`, {
-      headers: { accept: "text/html" },
-    }),
+before(async () => {
+  server = spawn(
+    process.execPath,
+    [
+      resolve(projectRoot, "node_modules/next/dist/bin/next"),
+      "start",
+      "-H",
+      "127.0.0.1",
+      "-p",
+      `${port}`,
+    ],
     {
-      ASSETS: {
-        fetch: async () => new Response("Not found", { status: 404 }),
-      },
-    },
-    {
-      waitUntil(task) {
-        backgroundTasks.push(task);
-      },
-      passThroughOnException() {},
+      cwd: projectRoot,
+      env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" },
+      stdio: ["ignore", "pipe", "pipe"],
     },
   );
-  await Promise.allSettled(backgroundTasks);
-  return response;
+
+  let output = "";
+  server.stdout.on("data", (chunk) => {
+    output += chunk;
+  });
+  server.stderr.on("data", (chunk) => {
+    output += chunk;
+  });
+
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    if (server.exitCode !== null) {
+      throw new Error(`Next.js exited before becoming ready.\n${output}`);
+    }
+
+    try {
+      const response = await fetch(`${origin}/dashboard`);
+      if (response.ok) return;
+    } catch {}
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+
+  throw new Error(`Next.js did not become ready.\n${output}`);
+});
+
+after(() => {
+  server?.kill("SIGTERM");
+});
+
+async function render(pathname = "/") {
+  return fetch(`${origin}${pathname}`, {
+    headers: { accept: "text/html" },
+    redirect: "manual",
+  });
 }
 
 test("redirects the root route into the application", async () => {

@@ -31,8 +31,6 @@ export function usePrevious<T>(value: T) {
   useEffect(() => {
     ref.current = value;
   }, [value]);
-  // Reading the last committed value during render is the purpose of this hook.
-  // eslint-disable-next-line react-hooks/refs
   return ref.current;
 }
 

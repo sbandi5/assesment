@@ -51,8 +51,6 @@ export function DataTable<TData, TValue>({
   const [rowSelection, setRowSelection] = useState({});
   const [globalFilter, setGlobalFilter] = useState("");
   const [selectorOpen, setSelectorOpen] = useState(false);
-  // TanStack Table intentionally exposes stable imperative methods.
-  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data,
     columns,

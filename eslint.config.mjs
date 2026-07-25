@@ -1,11 +1,14 @@
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTypeScript from "eslint-config-next/typescript";
+import { FlatCompat } from "@eslint/eslintrc";
 import prettier from "eslint-config-prettier";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const baseDirectory = dirname(fileURLToPath(import.meta.url));
+const compat = new FlatCompat({ baseDirectory });
 
 const config = [
-  { ignores: ["dist/**", ".next/**", ".wrangler/**", "node_modules/**"] },
-  ...nextVitals,
-  ...nextTypeScript,
+  { ignores: [".next/**", "node_modules/**"] },
+  ...compat.extends("next/core-web-vitals", "next/typescript"),
   prettier,
 ];
 
