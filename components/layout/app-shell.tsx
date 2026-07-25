@@ -10,11 +10,13 @@ import { SearchOverlay } from "./search-overlay";
 import { Sidebar } from "./sidebar";
 import { TopNav } from "./top-nav";
 import { cn } from "@/lib/utils";
+import { useSearchStore } from "@/src/stores";
 
 function Shell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const searchOpen = useSearchStore((state) => state.open);
+  const setSearchOpen = useSearchStore((state) => state.setOpen);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const pathname = usePathname();
   return (

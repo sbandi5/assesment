@@ -85,6 +85,9 @@ export interface AppNotification {
   description?: string;
   read: boolean;
   createdAt: ISODateString;
+  type?: "document" | "ai-review" | "recommendation" | "task" | "deadline" | "message" | "return";
+  href?: string;
+  relatedClient?: string;
 }
 
 export interface Dashboard {

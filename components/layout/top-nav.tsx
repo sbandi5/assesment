@@ -15,10 +15,10 @@ import {
   UserRound,
 } from "lucide-react";
 import { useEffect } from "react";
-import { useAppContext } from "./app-context";
 import { Breadcrumbs } from "./breadcrumbs";
 import { RoleSwitcher } from "./role-switcher";
 import { Button } from "@/components/ui/button";
+import { useNotificationStore } from "@/src/stores";
 
 export function TopNav({
   onMenu,
@@ -29,8 +29,9 @@ export function TopNav({
   onSearch: () => void;
   onNotifications: () => void;
 }) {
-  const { notifications } = useAppContext();
-  const unread = notifications.filter((item) => item.unread).length;
+  const unread = useNotificationStore(
+    (state) => state.notifications.filter((item) => !item.read).length,
+  );
   useEffect(() => {
     const stored = window.localStorage.getItem("ledgerly-theme");
     const dark = stored

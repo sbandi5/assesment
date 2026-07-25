@@ -41,9 +41,82 @@ export const useNotificationStore = create<{
   notifications: AppNotification[];
   add(notification: AppNotification): void;
   markRead(id: string): void;
+  markAllRead(): void;
+  remove(id: string): void;
   clear(): void;
 }>((set) => ({
-  notifications: [],
+  notifications: [
+    {
+      id: "notification-1",
+      type: "document",
+      title: "Document uploaded",
+      description: "Harbor & Pine Studio uploaded 2025 Payroll Summary.pdf.",
+      relatedClient: "Harbor & Pine Studio",
+      createdAt: "2026-07-24T16:42:00.000Z",
+      read: false,
+      href: "/documents",
+    },
+    {
+      id: "notification-2",
+      type: "ai-review",
+      title: "AI review completed",
+      description: "The document review for Summit Ridge Partners is ready.",
+      relatedClient: "Summit Ridge Partners",
+      createdAt: "2026-07-24T15:18:00.000Z",
+      read: false,
+      href: "/review",
+    },
+    {
+      id: "notification-3",
+      type: "recommendation",
+      title: "Recommendation requires attention",
+      description: "A low-confidence payroll adjustment needs human review.",
+      relatedClient: "Bluebird Hospitality",
+      createdAt: "2026-07-24T13:05:00.000Z",
+      read: false,
+      href: "/review",
+    },
+    {
+      id: "notification-4",
+      type: "task",
+      title: "Task assigned to you",
+      description: "Review the state apportionment workpaper by Friday.",
+      relatedClient: "Northstar Medical Group",
+      createdAt: "2026-07-23T20:30:00.000Z",
+      read: true,
+      href: "/tasks",
+    },
+    {
+      id: "notification-5",
+      type: "deadline",
+      title: "Deadline approaching",
+      description: "The extension payment deadline is in three days.",
+      relatedClient: "Cedarline Construction",
+      createdAt: "2026-07-23T17:12:00.000Z",
+      read: false,
+      href: "/returns",
+    },
+    {
+      id: "notification-6",
+      type: "message",
+      title: "New client message",
+      description: "Avery Thompson replied to your document request.",
+      relatedClient: "Avery Thompson",
+      createdAt: "2026-07-22T19:44:00.000Z",
+      read: true,
+      href: "/messages",
+    },
+    {
+      id: "notification-7",
+      type: "return",
+      title: "Return status changed",
+      description: "Juniper Labs moved from draft to ready for review.",
+      relatedClient: "Juniper Labs",
+      createdAt: "2026-07-22T14:22:00.000Z",
+      read: true,
+      href: "/returns",
+    },
+  ],
   add: (notification) =>
     set((state) => ({ notifications: [notification, ...state.notifications] })),
   markRead: (id) =>
@@ -51,6 +124,14 @@ export const useNotificationStore = create<{
       notifications: state.notifications.map((item) =>
         item.id === id ? { ...item, read: true } : item,
       ),
+    })),
+  markAllRead: () =>
+    set((state) => ({
+      notifications: state.notifications.map((item) => ({ ...item, read: true })),
+    })),
+  remove: (id) =>
+    set((state) => ({
+      notifications: state.notifications.filter((item) => item.id !== id),
     })),
   clear: () => set({ notifications: [] }),
 }));
