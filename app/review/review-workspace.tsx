@@ -134,6 +134,7 @@ export function ReviewWorkspace() {
               onRetry={() => void recommendationsQuery.refetch()}
               document={activeDocument}
               recommendations={(recommendationsQuery.data?.data ?? []).map(toReviewRecommendation)}
+              activityItems={toReviewActivity(recommendationsQuery.data?.data ?? [])}
               onToast={(tone, message) => {
                 setToast({ tone, message });
                 window.setTimeout(() => setToast(null), 4_000);
@@ -468,6 +469,7 @@ function RecommendationPanel({
   onRetry,
   document,
   recommendations,
+  activityItems,
   onToast,
 }: {
   loading: boolean;
@@ -475,6 +477,7 @@ function RecommendationPanel({
   onRetry(): void;
   document: ReviewDocument;
   recommendations: ReviewRecommendation[];
+  activityItems: { title: string; date: string; status: string }[];
   onToast(tone: "success" | "error", message: string): void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
@@ -600,23 +603,11 @@ function RecommendationPanel({
           value="activity"
           className="mt-0 flex-1 overflow-y-auto p-5 focus-visible:ring-inset"
         >
-          <RecommendationTimeline
-            items={[
-              { title: "Document uploaded", date: "10:32 AM", status: "Complete" },
-              { title: "Text extraction completed", date: "10:33 AM", status: "Complete" },
-              { title: "Tax fields mapped", date: "10:33 AM", status: "Complete" },
-              {
-                title: "AI recommendations generated",
-                date: "10:34 AM",
-                status: `${recommendations.length} generated`,
-              },
-              {
-                title: "Human review",
-                date: "Now",
-                status: `${completed} of ${recommendations.length} complete`,
-              },
-            ]}
-          />
+          {activityItems.length ? (
+            <RecommendationTimeline items={activityItems} />
+          ) : (
+            <p className="text-muted-foreground text-sm">No review activity has been recorded.</p>
+          )}
           <Card className="bg-info-soft border-info/20 mt-6 p-4">
             <div className="flex gap-3">
               <History className="text-info mt-0.5 size-4" />
@@ -873,6 +864,35 @@ function toConfidencePercent(value: string | number) {
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return 0;
   return Math.round(parsed <= 1 ? parsed * 100 : parsed);
+}
+
+function toReviewActivity(recommendations: APIRecommendation[]) {
+  const generated = recommendations.map((recommendation) => ({
+    title: `AI finding generated · ${recommendation.title}`,
+    date: formatActivityDate(recommendation.created_at),
+    status: `${toConfidencePercent(recommendation.confidence_score ?? 0)}% confidence`,
+    timestamp: recommendation.created_at,
+  }));
+  const actions = recommendations.flatMap((recommendation) =>
+    recommendation.review_actions.map((action) => ({
+      title: `${action.action.replaceAll("_", " ")} · ${recommendation.title}`,
+      date: formatActivityDate(action.created_at),
+      status: action.reviewer_note ?? action.new_status.replaceAll("_", " "),
+      timestamp: action.created_at,
+    })),
+  );
+  return [...generated, ...actions]
+    .sort((left, right) => right.timestamp.localeCompare(left.timestamp))
+    .map(({ title, date, status }) => ({ title, date, status }));
+}
+
+function formatActivityDate(value: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(value));
 }
 
 function toDecision(status: ReviewRecommendation["status"]): Decision {
