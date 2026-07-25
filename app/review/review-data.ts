@@ -1,6 +1,7 @@
 export interface ReviewDocument {
   id: string;
   name: string;
+  type: string;
   form: string;
   client: string;
   pages: number;
@@ -23,12 +24,14 @@ export interface ReviewRecommendation {
     excerpt: string;
     page: number;
   };
+  status: "pending" | "accepted" | "rejected" | "edited";
 }
 
 export const reviewDocuments: ReviewDocument[] = [
   {
     id: "doc-1040",
     name: "2024 Form 1040.pdf",
+    type: "Form 1040",
     form: "Form 1040",
     client: "Olivia Martin",
     pages: 2,
@@ -40,6 +43,7 @@ export const reviewDocuments: ReviewDocument[] = [
   {
     id: "doc-w2",
     name: "Acme Corp W-2.pdf",
+    type: "Form W-2",
     form: "Form W-2",
     client: "Olivia Martin",
     pages: 1,
@@ -51,6 +55,7 @@ export const reviewDocuments: ReviewDocument[] = [
   {
     id: "doc-1099",
     name: "Vanguard 1099-DIV.pdf",
+    type: "1099-DIV",
     form: "1099-DIV",
     client: "Olivia Martin",
     pages: 4,
@@ -62,6 +67,7 @@ export const reviewDocuments: ReviewDocument[] = [
   {
     id: "doc-k1",
     name: "Atlas Ventures K-1.pdf",
+    type: "Schedule K-1",
     form: "Schedule K-1",
     client: "Olivia Martin",
     pages: 6,
@@ -86,6 +92,7 @@ export const reviewRecommendations: ReviewRecommendation[] = [
       excerpt: "Wages, tips, other compensation: $88,450.00",
       page: 1,
     },
+    status: "pending",
   },
   {
     id: "rec-interest",
@@ -100,6 +107,7 @@ export const reviewRecommendations: ReviewRecommendation[] = [
       excerpt: "Interest income: $602.00",
       page: 1,
     },
+    status: "pending",
   },
   {
     id: "rec-dividends",
@@ -114,5 +122,6 @@ export const reviewRecommendations: ReviewRecommendation[] = [
       excerpt: "Qualified dividends: $2,860.00",
       page: 2,
     },
+    status: "pending",
   },
 ];

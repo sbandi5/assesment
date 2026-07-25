@@ -5,7 +5,8 @@ const publicEnvironmentSchema = z.object({
   NEXT_PUBLIC_APP_ENV: z
     .enum(["development", "test", "staging", "production"])
     .default("development"),
-  NEXT_PUBLIC_API_URL: z.string().url().default("http://localhost:3000/api"),
+  NEXT_PUBLIC_API_URL: z.string().url().default("http://localhost:8000/api/v1"),
+  NEXT_PUBLIC_REVIEWER_ID: z.string().uuid().default("00000000-0000-4000-8000-000000000001"),
   NEXT_PUBLIC_MOCK_API_DELAY_MS: z.coerce.number().int().nonnegative().default(180),
 });
 
@@ -13,6 +14,7 @@ const result = publicEnvironmentSchema.safeParse({
   NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
   NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
   NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
+  NEXT_PUBLIC_REVIEWER_ID: process.env.NEXT_PUBLIC_REVIEWER_ID,
   NEXT_PUBLIC_MOCK_API_DELAY_MS: process.env.NEXT_PUBLIC_MOCK_API_DELAY_MS,
 });
 
@@ -24,6 +26,7 @@ export const environment = {
   appName: result.data.NEXT_PUBLIC_APP_NAME,
   appEnvironment: result.data.NEXT_PUBLIC_APP_ENV,
   apiUrl: result.data.NEXT_PUBLIC_API_URL,
+  reviewerId: result.data.NEXT_PUBLIC_REVIEWER_ID,
   mockApiDelayMs: result.data.NEXT_PUBLIC_MOCK_API_DELAY_MS,
   isProduction: result.data.NEXT_PUBLIC_APP_ENV === "production",
 } as const;

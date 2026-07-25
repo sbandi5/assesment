@@ -26,7 +26,7 @@ import {
   PageNavigator,
   ZoomToolbar,
 } from "@/components/documents";
-import { NoSearchResults } from "@/components/feedback";
+import { NoDocuments, NoSearchResults, RetryPanel } from "@/components/feedback";
 import { CardSkeleton, DocumentSkeleton } from "@/components/feedback/skeletons";
 import { ContentContainer } from "@/components/layout/content-container";
 import { PageHeader } from "@/components/layout/page-header";
@@ -38,37 +38,43 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import {
-  reviewDocuments,
-  reviewRecommendations,
-  type ReviewDocument,
-  type ReviewRecommendation,
-} from "./review-data";
+  useDebounce,
+  useDocument,
+  useDocumentPages,
+  useDocumentRecommendations,
+  useDocuments,
+  useRecommendationDecision,
+  useRecommendationUpdate,
+} from "@/src/hooks";
+import type { APIDocumentSummary, APIRecommendation } from "@/src/services/document-review";
+import type { ReviewDocument, ReviewRecommendation } from "./review-data";
 
 type Decision = "pending" | "accepted" | "rejected";
 
 export function ReviewWorkspace() {
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
-  const [documentId, setDocumentId] = useState(reviewDocuments[0].id);
+  const [documentId, setDocumentId] = useState("");
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(92);
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => setLoading(false), 550);
-    return () => window.clearTimeout(timeout);
-  }, []);
-
-  const filteredDocuments = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    if (!normalized) return reviewDocuments;
-    return reviewDocuments.filter((document) =>
-      `${document.name} ${document.form} ${document.client}`.toLowerCase().includes(normalized),
-    );
-  }, [query]);
-
+  const [toast, setToast] = useState<{ tone: "success" | "error"; message: string } | null>(null);
+  const debouncedQuery = useDebounce(query, 300);
+  const documentsQuery = useDocuments({
+    page: 1,
+    pageSize: 20,
+    search: debouncedQuery || undefined,
+  });
+  const documents = useMemo(
+    () => (documentsQuery.data?.data ?? []).map(toReviewDocument),
+    [documentsQuery.data?.data],
+  );
+  const activeDocumentId = documentId || documents[0]?.id || "";
+  const documentQuery = useDocument(activeDocumentId);
+  const pagesQuery = useDocumentPages(activeDocumentId);
+  const recommendationsQuery = useDocumentRecommendations(activeDocumentId);
   const activeDocument =
-    reviewDocuments.find((document) => document.id === documentId) ?? reviewDocuments[0];
+    documents.find((document) => document.id === activeDocumentId) ??
+    (documentQuery.data?.data ? toReviewDocument(documentQuery.data.data) : undefined);
 
   const selectDocument = (document: ReviewDocument) => {
     setDocumentId(document.id);
@@ -98,51 +104,97 @@ export function ReviewWorkspace() {
 
       <div className="mt-5 grid gap-4 xl:grid-cols-[260px_minmax(440px,1fr)_390px]">
         <DocumentListPanel
-          loading={loading}
+          loading={documentsQuery.isLoading}
+          error={documentsQuery.isError ? documentsQuery.error.message : undefined}
+          onRetry={() => void documentsQuery.refetch()}
           query={query}
           onQueryChange={setQuery}
-          documents={filteredDocuments}
-          activeDocumentId={documentId}
+          documents={documents}
+          total={documentsQuery.data?.metadata.pagination?.total ?? documents.length}
+          activeDocumentId={activeDocumentId}
           onSelect={selectDocument}
         />
-        <DocumentViewerPanel
-          loading={loading}
-          document={activeDocument}
-          page={page}
-          zoom={zoom}
-          onPageChange={setPage}
-          onZoomChange={setZoom}
-        />
-        <RecommendationPanel key={activeDocument.id} loading={loading} document={activeDocument} />
+        {activeDocument ? (
+          <>
+            <DocumentViewerPanel
+              loading={documentQuery.isLoading || pagesQuery.isLoading}
+              document={{
+                ...activeDocument,
+                pages: pagesQuery.data?.data.length || activeDocument.pages,
+              }}
+              page={page}
+              zoom={zoom}
+              onPageChange={setPage}
+              onZoomChange={setZoom}
+            />
+            <RecommendationPanel
+              key={activeDocument.id}
+              loading={recommendationsQuery.isLoading}
+              error={recommendationsQuery.isError ? recommendationsQuery.error.message : undefined}
+              onRetry={() => void recommendationsQuery.refetch()}
+              document={activeDocument}
+              recommendations={(recommendationsQuery.data?.data ?? []).map(toReviewRecommendation)}
+              onToast={(tone, message) => {
+                setToast({ tone, message });
+                window.setTimeout(() => setToast(null), 4_000);
+              }}
+            />
+          </>
+        ) : (
+          <div className="lg:col-span-2">
+            {documentsQuery.isError ? (
+              <RetryPanel
+                description={documentsQuery.error.message}
+                onRetry={() => void documentsQuery.refetch()}
+              />
+            ) : documentsQuery.isLoading ? (
+              <DocumentSkeleton />
+            ) : (
+              <NoDocuments />
+            )}
+          </div>
+        )}
       </div>
+      {toast ? <ReviewToast tone={toast.tone} message={toast.message} /> : null}
     </ContentContainer>
   );
 }
 
 function DocumentListPanel({
   loading,
+  error,
+  onRetry,
   query,
   onQueryChange,
   documents,
+  total,
   activeDocumentId,
   onSelect,
 }: {
   loading: boolean;
+  error?: string;
+  onRetry(): void;
   query: string;
   onQueryChange(value: string): void;
   documents: ReviewDocument[];
+  total: number;
   activeDocumentId: string;
   onSelect(document: ReviewDocument): void;
 }) {
+  const completedDocuments = documents.filter((document) => document.progress === 100).length;
+  const batchProgress = documents.length
+    ? Math.round(
+        documents.reduce((totalProgress, document) => totalProgress + document.progress, 0) /
+          documents.length,
+      )
+    : 0;
   return (
     <aside className="bg-card overflow-hidden rounded-xl border xl:h-[calc(100vh-11.5rem)]">
       <div className="border-b p-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold">Source documents</h2>
-            <p className="text-muted-foreground mt-0.5 text-xs">
-              {reviewDocuments.length} files · 3 analyzed
-            </p>
+            <p className="text-muted-foreground mt-0.5 text-xs">{total} files · API connected</p>
           </div>
           <Button size="icon" variant="outline" className="size-8" aria-label="Upload document">
             <Upload className="size-3.5" />
@@ -163,6 +215,8 @@ function DocumentListPanel({
       <div className="max-h-[340px] space-y-2 overflow-y-auto p-3 lg:max-h-[460px] xl:max-h-[calc(100vh-23rem)]">
         {loading ? (
           Array.from({ length: 4 }).map((_, index) => <DocumentSkeleton key={index} />)
+        ) : error ? (
+          <RetryPanel description={error} onRetry={onRetry} />
         ) : documents.length ? (
           documents.map((document) => (
             <DocumentCard
@@ -178,10 +232,12 @@ function DocumentListPanel({
       </div>
 
       <div className="bg-muted/20 border-t p-4">
-        <Progress value={68} label="Batch review progress" />
+        <Progress value={batchProgress} label="Batch review progress" />
         <div className="text-muted-foreground mt-3 flex items-center justify-between text-[11px]">
-          <span>8 of 12 fields reviewed</span>
-          <span>4 remaining</span>
+          <span>
+            {completedDocuments} of {documents.length} processed
+          </span>
+          <span>{Math.max(0, documents.length - completedDocuments)} remaining</span>
         </div>
       </div>
     </aside>
@@ -408,27 +464,50 @@ function TaxLine({
 
 function RecommendationPanel({
   loading,
+  error,
+  onRetry,
   document,
+  recommendations,
+  onToast,
 }: {
   loading: boolean;
+  error?: string;
+  onRetry(): void;
   document: ReviewDocument;
+  recommendations: ReviewRecommendation[];
+  onToast(tone: "success" | "error", message: string): void;
 }) {
-  const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [editing, setEditing] = useState<string | null>(null);
-  const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      reviewRecommendations.map((recommendation) => [
-        recommendation.id,
-        recommendation.suggestedValue,
-      ]),
-    ),
-  );
-  const completed = Object.values(decisions).filter((decision) => decision !== "pending").length;
-  const reviewProgress = Math.round((completed / reviewRecommendations.length) * 100);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const feedback = {
+    success: (message: string) => onToast("success", message),
+    error: (message: string) => onToast("error", message),
+  };
+  const decisionMutation = useRecommendationDecision(document.id, feedback);
+  const updateMutation = useRecommendationUpdate(document.id, feedback);
+  const completed = recommendations.filter(
+    (recommendation) =>
+      recommendation.status === "accepted" || recommendation.status === "rejected",
+  ).length;
+  const reviewProgress = recommendations.length
+    ? Math.round((completed / recommendations.length) * 100)
+    : 0;
 
-  const decide = (id: string, decision: Decision) => {
-    setDecisions((current) => ({ ...current, [id]: decision }));
-    setEditing(null);
+  const saveAndAccept = async (recommendation: ReviewRecommendation) => {
+    const value = values[recommendation.id] ?? recommendation.suggestedValue;
+    try {
+      await updateMutation.mutateAsync({
+        recommendationId: recommendation.id,
+        payload: { suggested_action: value },
+      });
+      await decisionMutation.mutateAsync({
+        recommendationId: recommendation.id,
+        decision: "accept",
+      });
+      setEditing(null);
+    } catch {
+      // Mutation hooks restore cache and surface the normalized API message.
+    }
   };
 
   return (
@@ -442,11 +521,19 @@ function RecommendationPanel({
               </span>
               <div>
                 <h2 className="text-sm font-semibold">AI review</h2>
-                <p className="text-muted-foreground text-xs">3 recommendations found</p>
+                <p className="text-muted-foreground text-xs">
+                  {recommendations.length} recommendations found
+                </p>
               </div>
             </div>
           </div>
-          <Badge variant={completed === 3 ? "success" : "warning"}>{completed} / 3 reviewed</Badge>
+          <Badge
+            variant={
+              completed === recommendations.length && recommendations.length ? "success" : "warning"
+            }
+          >
+            {completed} / {recommendations.length} reviewed
+          </Badge>
         </div>
         <Progress value={reviewProgress} className="mt-4" />
       </div>
@@ -464,26 +551,46 @@ function RecommendationPanel({
         >
           {loading ? (
             Array.from({ length: 3 }).map((_, index) => <CardSkeleton key={index} />)
+          ) : error ? (
+            <RetryPanel description={error} onRetry={onRetry} />
           ) : document.status === "processing" ? (
             <ProcessingState />
+          ) : recommendations.length === 0 ? (
+            <div className="text-muted-foreground flex min-h-64 items-center justify-center p-6 text-center text-sm">
+              No AI recommendations were generated for this document.
+            </div>
           ) : (
             <AnimatePresence initial={false}>
-              {reviewRecommendations.map((recommendation, index) => (
+              {recommendations.map((recommendation, index) => (
                 <RecommendationCard
                   key={recommendation.id}
                   recommendation={recommendation}
                   index={index}
-                  decision={decisions[recommendation.id] ?? "pending"}
+                  decision={toDecision(recommendation.status)}
                   editing={editing === recommendation.id}
-                  value={values[recommendation.id]}
+                  value={values[recommendation.id] ?? recommendation.suggestedValue}
                   onValueChange={(value) =>
                     setValues((current) => ({ ...current, [recommendation.id]: value }))
                   }
                   onEdit={() => setEditing(recommendation.id)}
                   onCancelEdit={() => setEditing(null)}
-                  onAccept={() => decide(recommendation.id, "accepted")}
-                  onReject={() => decide(recommendation.id, "rejected")}
-                  onReset={() => decide(recommendation.id, "pending")}
+                  onAccept={() =>
+                    decisionMutation.mutate({
+                      recommendationId: recommendation.id,
+                      decision: "accept",
+                    })
+                  }
+                  onReject={() =>
+                    decisionMutation.mutate({
+                      recommendationId: recommendation.id,
+                      decision: "reject",
+                    })
+                  }
+                  onSaveAndAccept={() => void saveAndAccept(recommendation)}
+                  onReset={() =>
+                    onToast("error", "The API does not currently expose a reopen action.")
+                  }
+                  busy={decisionMutation.isPending || updateMutation.isPending}
                 />
               ))}
             </AnimatePresence>
@@ -498,8 +605,16 @@ function RecommendationPanel({
               { title: "Document uploaded", date: "10:32 AM", status: "Complete" },
               { title: "Text extraction completed", date: "10:33 AM", status: "Complete" },
               { title: "Tax fields mapped", date: "10:33 AM", status: "Complete" },
-              { title: "AI recommendations generated", date: "10:34 AM", status: "Complete" },
-              { title: "Human review", date: "Now", status: `${completed} of 3 complete` },
+              {
+                title: "AI recommendations generated",
+                date: "10:34 AM",
+                status: `${recommendations.length} generated`,
+              },
+              {
+                title: "Human review",
+                date: "Now",
+                status: `${completed} of ${recommendations.length} complete`,
+              },
             ]}
           />
           <Card className="bg-info-soft border-info/20 mt-6 p-4">
@@ -508,7 +623,7 @@ function RecommendationPanel({
               <div>
                 <p className="text-sm font-semibold">Audit trail enabled</p>
                 <p className="text-muted-foreground mt-1 text-xs leading-5">
-                  Review decisions are shown here for demonstration only and are not persisted.
+                  Review decisions are persisted by the Ledgerly document review API.
                 </p>
               </div>
             </div>
@@ -530,7 +645,9 @@ function RecommendationCard({
   onCancelEdit,
   onAccept,
   onReject,
+  onSaveAndAccept,
   onReset,
+  busy,
 }: {
   recommendation: ReviewRecommendation;
   index: number;
@@ -542,7 +659,9 @@ function RecommendationCard({
   onCancelEdit(): void;
   onAccept(): void;
   onReject(): void;
+  onSaveAndAccept(): void;
   onReset(): void;
+  busy: boolean;
 }) {
   return (
     <motion.div
@@ -615,7 +734,7 @@ function RecommendationCard({
             <div className="flex flex-wrap gap-2">
               {editing ? (
                 <>
-                  <Button size="sm" onClick={onAccept}>
+                  <Button size="sm" onClick={onSaveAndAccept} disabled={busy}>
                     <Check className="size-3.5" />
                     Save & accept
                   </Button>
@@ -625,15 +744,15 @@ function RecommendationCard({
                 </>
               ) : (
                 <>
-                  <Button size="sm" onClick={onAccept}>
+                  <Button size="sm" onClick={onAccept} disabled={busy}>
                     <Check className="size-3.5" />
                     Accept
                   </Button>
-                  <Button size="sm" variant="outline" onClick={onReject}>
+                  <Button size="sm" variant="outline" onClick={onReject} disabled={busy}>
                     <X className="size-3.5" />
                     Reject
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={onEdit}>
+                  <Button size="sm" variant="ghost" onClick={onEdit} disabled={busy}>
                     <Pencil className="size-3.5" />
                     Edit
                   </Button>
@@ -679,5 +798,106 @@ function ProcessingState() {
       </p>
       <Progress value={36} className="mt-5 w-full max-w-52" />
     </div>
+  );
+}
+
+function toReviewDocument(document: APIDocumentSummary): ReviewDocument {
+  const processingStatus = {
+    pending: "processing",
+    queued: "processing",
+    processing: "processing",
+    processed: document.review_status === "needs_review" ? "review" : "ready",
+    failed: "error",
+  } as const;
+  const type = formatDocumentType(document.document_type);
+  return {
+    id: document.id,
+    name: document.display_name,
+    type,
+    form: type,
+    client: document.client_id ? `Client ${document.client_id.slice(0, 8)}` : "Unassigned client",
+    pages: Math.max(1, document.page_count),
+    size: `${document.page_count} ${document.page_count === 1 ? "page" : "pages"}`,
+    status: processingStatus[document.processing_status],
+    updatedAt: new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(
+      new Date(document.updated_at),
+    ),
+    progress:
+      document.processing_status === "processed"
+        ? 100
+        : document.processing_status === "processing"
+          ? 60
+          : document.processing_status === "failed"
+            ? 0
+            : 25,
+  };
+}
+
+function toReviewRecommendation(recommendation: APIRecommendation): ReviewRecommendation {
+  const field = recommendation.extracted_field;
+  const evidence = [...recommendation.evidence].sort(
+    (left, right) => left.evidence_order - right.evidence_order,
+  )[0];
+  return {
+    id: recommendation.id,
+    field: field?.field_name ?? recommendation.category,
+    label: field?.field_label ?? recommendation.title,
+    confidence: toConfidencePercent(
+      recommendation.confidence_score ?? field?.confidence_score ?? 0,
+    ),
+    originalValue: field?.extracted_value ?? "Not extracted",
+    suggestedValue:
+      field?.human_corrected_value ??
+      recommendation.suggested_action ??
+      field?.extracted_value ??
+      "Review required",
+    explanation:
+      recommendation.detailed_explanation ?? field?.reasoning_summary ?? recommendation.summary,
+    evidence: {
+      source: evidence?.rationale ?? evidence?.evidence_type ?? "Document evidence",
+      excerpt: evidence?.excerpt ?? recommendation.summary,
+      page: 1,
+    },
+    status:
+      recommendation.status === "accepted"
+        ? "accepted"
+        : recommendation.status === "rejected"
+          ? "rejected"
+          : recommendation.status === "edited"
+            ? "edited"
+            : "pending",
+  };
+}
+
+function toConfidencePercent(value: string | number) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return 0;
+  return Math.round(parsed <= 1 ? parsed * 100 : parsed);
+}
+
+function toDecision(status: ReviewRecommendation["status"]): Decision {
+  return status === "accepted" || status === "rejected" ? status : "pending";
+}
+
+function formatDocumentType(value: string) {
+  return value.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+function ReviewToast({ tone, message }: { tone: "success" | "error"; message: string }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      role={tone === "error" ? "alert" : "status"}
+      aria-live="polite"
+      className={cn(
+        "bg-card fixed right-5 bottom-5 z-50 max-w-sm rounded-lg border px-4 py-3 text-sm font-medium shadow-[var(--shadow-md)]",
+        tone === "success"
+          ? "border-success/30 text-success"
+          : "border-destructive/30 text-destructive",
+      )}
+    >
+      {message}
+    </motion.div>
   );
 }

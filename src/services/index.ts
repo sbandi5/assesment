@@ -49,3 +49,5 @@ export interface MessageService {
   messages(conversationId: string, signal?: AbortSignal): Promise<APIResponse<Message[]>>;
   send(conversationId: string, body: string, signal?: AbortSignal): Promise<APIResponse<Message>>;
 }
+
+export * from "./document-review";
