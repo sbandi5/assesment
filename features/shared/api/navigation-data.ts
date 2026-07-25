@@ -1,12 +1,15 @@
 import {
   Bot,
+  Bell,
   ChartNoAxesCombined,
   CheckSquare2,
   FileStack,
   FolderOpen,
   Gauge,
   Inbox,
+  ScanSearch,
   Settings,
+  Users,
 } from "lucide-react";
 import type { AppNotification, AppRole, NavigationItem, SearchResult } from "@/types/navigation";
 
@@ -14,7 +17,8 @@ const allRoles: AppRole[] = ["client", "preparer", "reviewer", "administrator"];
 const staffRoles: AppRole[] = ["preparer", "reviewer", "administrator"];
 
 export const navigationItems: NavigationItem[] = [
-  { key: "dashboard", label: "Dashboard", href: "/", icon: Gauge, roles: allRoles },
+  { key: "dashboard", label: "Dashboard", href: "/dashboard", icon: Gauge, roles: allRoles },
+  { key: "clients", label: "Clients", href: "/clients", icon: Users, roles: staffRoles },
   {
     key: "returns",
     label: "Returns",
@@ -33,6 +37,22 @@ export const navigationItems: NavigationItem[] = [
   },
   { key: "messages", label: "Messages", href: "/messages", icon: Inbox, roles: allRoles, badge: 4 },
   { key: "tasks", label: "Tasks", href: "/tasks", icon: CheckSquare2, roles: allRoles, badge: 6 },
+  {
+    key: "review",
+    label: "AI Review",
+    href: "/review",
+    icon: ScanSearch,
+    roles: staffRoles,
+    badge: 3,
+  },
+  {
+    key: "notifications",
+    label: "Notifications",
+    href: "/notifications",
+    icon: Bell,
+    roles: allRoles,
+    badge: 3,
+  },
   { key: "ai", label: "AI Assistant", href: "/ai-assistant", icon: Bot, roles: staffRoles },
   {
     key: "reports",
@@ -70,7 +90,7 @@ export const searchResults: SearchResult[] = [
     category: "Returns",
     title: "Arbor & Finch LLC",
     description: "2025 1120-S · Client action needed",
-    href: "/returns",
+    href: "/clients",
   },
   {
     id: "s2",
@@ -112,7 +132,7 @@ export const searchResults: SearchResult[] = [
     category: "AI Suggestions",
     title: "Payroll expense may be understated",
     description: "94% confidence · $8,240 impact",
-    href: "/ai-assistant",
+    href: "/review",
   },
 ];
 
@@ -133,7 +153,7 @@ export const initialNotifications: AppNotification[] = [
     description: "Payroll wages differ from the general ledger.",
     timestamp: "32m",
     unread: true,
-    href: "/ai-assistant",
+    href: "/review",
   },
   {
     id: "n3",

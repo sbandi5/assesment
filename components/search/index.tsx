@@ -60,7 +60,7 @@ export function SearchDialog({
       <div
         role="dialog"
         aria-modal="true"
-        className="bg-popover w-full max-w-xl rounded-xl border shadow-2xl"
+        className="bg-popover w-full max-w-[36rem] rounded-xl border shadow-2xl"
         onMouseDown={(event) => event.stopPropagation()}
       >
         {children}

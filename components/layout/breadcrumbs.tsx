@@ -6,6 +6,11 @@ import { usePathname } from "next/navigation";
 
 const labels: Record<string, string> = {
   returns: "Returns",
+  clients: "Clients",
+  dashboard: "Dashboard",
+  review: "AI Review",
+  notifications: "Notifications",
+  onboarding: "Onboarding",
   documents: "Documents",
   messages: "Messages",
   tasks: "Tasks",
@@ -43,7 +48,7 @@ export function Breadcrumbs({ items }: { items?: string[] }) {
         <span key={`${item}-${index}`} className="flex min-w-0 items-center gap-1.5">
           {index > 0 && <ChevronRight className="size-3 shrink-0" />}
           {index === 0 && resolved.length > 1 ? (
-            <Link href="/" className="hover:text-foreground flex items-center gap-1">
+            <Link href="/dashboard" className="hover:text-foreground flex items-center gap-1">
               <Home className="size-3" />
               <span className="hidden sm:inline">{item}</span>
             </Link>

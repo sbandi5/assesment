@@ -39,7 +39,7 @@ export function SearchOverlay({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: -6 }}
             transition={{ duration: 0.16 }}
-            className="bg-popover relative w-full max-w-3xl overflow-hidden rounded-2xl border shadow-2xl"
+            className="bg-popover relative w-full max-w-[48rem] overflow-hidden rounded-2xl border shadow-2xl"
             onMouseDown={(event) => event.stopPropagation()}
           >
             <button

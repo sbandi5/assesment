@@ -9,7 +9,7 @@ export default function UnauthorizedPage() {
         <p className="text-muted-foreground mt-2 text-sm">
           Sign-in plumbing will be connected here.
         </p>
-        <Link href="/" className="text-primary mt-4 inline-block text-sm font-medium">
+        <Link href="/dashboard" className="text-primary mt-4 inline-block text-sm font-medium">
           Return to dashboard
         </Link>
       </div>

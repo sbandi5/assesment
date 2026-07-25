@@ -16,6 +16,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ConfidenceBadge, EvidenceCard, RecommendationTimeline } from "@/components/ai";
 import {
@@ -46,6 +47,7 @@ import {
 type Decision = "pending" | "accepted" | "rejected";
 
 export function ReviewWorkspace() {
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [documentId, setDocumentId] = useState(reviewDocuments[0].id);
@@ -86,7 +88,7 @@ export function ReviewWorkspace() {
               <LoaderCircle className="size-3 animate-spin" />
               AI analysis active
             </Badge>
-            <Button size="sm">
+            <Button size="sm" onClick={() => router.push("/tasks")}>
               <CheckCircle2 className="size-4" />
               Complete review
             </Button>

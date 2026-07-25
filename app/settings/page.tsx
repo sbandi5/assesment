@@ -8,7 +8,7 @@ export default function SettingsPage() {
       icon={Settings}
       emptyTitle="Choose a settings category"
       emptyDescription="Workspace, team, notification, and appearance settings will live here."
-      primaryAction="Workspace settings"
+      primaryAction="Back to dashboard"
     />
   );
 }

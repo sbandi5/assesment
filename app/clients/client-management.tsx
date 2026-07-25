@@ -17,6 +17,7 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { Avatar } from "@/components/ui/avatar";
@@ -501,7 +502,7 @@ function ClientDrawer({
   if (!client) return null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!top-0 !right-0 !bottom-0 !left-auto !h-screen !w-full !max-w-xl !translate-x-0 !translate-y-0 overflow-y-auto !rounded-none border-y-0 border-r-0 p-0 sm:!w-[560px]">
+      <DialogContent className="!top-0 !right-0 !bottom-0 !left-auto !h-screen !w-full !max-w-[100vw] !translate-x-0 !translate-y-0 overflow-y-auto !rounded-none border-y-0 border-r-0 p-0 sm:!w-[560px] sm:!max-w-[35rem]">
         <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }}>
           <div className="border-b p-6 pr-14">
             <div className="flex items-start gap-4">
@@ -548,11 +549,13 @@ function ClientDrawer({
                 icon={CircleDollarSign}
                 title={`${client.taxYear} Federal return`}
                 detail="Individual income tax · In review"
+                href="/returns/RET-2024-0184"
               />
               <RelatedItem
                 icon={Building2}
                 title={`${client.taxYear} State return`}
                 detail="Colorado · Draft"
+                href="/returns"
               />
             </TabsContent>
             <TabsContent value="documents" className="space-y-3">
@@ -560,16 +563,19 @@ function ClientDrawer({
                 icon={FileText}
                 title="W-2 · Alpine Systems"
                 detail="Uploaded Jul 18 · Ready"
+                href="/documents"
               />
               <RelatedItem
                 icon={FileText}
                 title="1099-INT · First Bank"
                 detail="Uploaded Jul 16 · Reviewed"
+                href="/documents"
               />
               <RelatedItem
                 icon={FileText}
                 title="Prior-year return"
                 detail="Uploaded Jun 30 · Reference"
+                href="/documents"
               />
             </TabsContent>
             <TabsContent value="activity">
@@ -708,7 +714,7 @@ function DeleteClientDialog({
 }) {
   return (
     <Dialog open={Boolean(client)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-[28rem]">
         <DialogHeader>
           <span className="bg-destructive-soft text-destructive mb-2 flex size-10 items-center justify-center rounded-full">
             <Trash2 className="size-5" />
@@ -827,13 +833,18 @@ function RelatedItem({
   icon: Icon,
   title,
   detail,
+  href,
 }: {
   icon: typeof FileText;
   title: string;
   detail: string;
+  href: string;
 }) {
   return (
-    <button className="bg-card hover:border-primary/40 flex w-full items-center gap-3 rounded-lg border p-4 text-left">
+    <Link
+      href={href}
+      className="bg-card hover:border-primary/40 flex w-full items-center gap-3 rounded-lg border p-4 text-left"
+    >
       <span className="bg-secondary flex size-9 items-center justify-center rounded-lg">
         <Icon className="size-4" />
       </span>
@@ -842,7 +853,7 @@ function RelatedItem({
         <span className="text-muted-foreground mt-0.5 block text-xs">{detail}</span>
       </span>
       <ChevronRight className="text-muted-foreground size-4" />
-    </button>
+    </Link>
   );
 }
 

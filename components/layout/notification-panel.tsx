@@ -41,7 +41,7 @@ export function NotificationPanel({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ duration: 0.22, ease: "easeOut" }}
-            className="bg-card fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l shadow-2xl"
+            className="bg-card fixed inset-y-0 right-0 z-50 flex w-full max-w-[28rem] flex-col border-l shadow-2xl"
           >
             <button
               className="text-muted-foreground hover:bg-muted absolute top-3 right-3 z-10 rounded-lg p-2"

@@ -97,8 +97,8 @@ export function Sidebar({
           })}
         </nav>
         <div className="space-y-1 border-t border-white/10 p-3">
-          <a
-            href="#"
+          <Link
+            href="/settings"
             className={cn(
               "flex h-9 items-center rounded-lg px-3 text-sm text-white/60 hover:bg-white/8 hover:text-white",
               collapsed && "lg:justify-center lg:px-0",
@@ -106,7 +106,7 @@ export function Sidebar({
           >
             <HelpCircle className="size-4 shrink-0" />
             {!collapsed && <span className="ml-3">Help center</span>}
-          </a>
+          </Link>
           <button
             onClick={onCollapse}
             className="hidden h-9 w-full items-center rounded-lg px-3 text-sm text-white/60 hover:bg-white/8 hover:text-white lg:flex"

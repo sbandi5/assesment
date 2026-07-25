@@ -8,7 +8,7 @@ export default function DocumentsPage() {
       icon={FolderOpen}
       emptyTitle="No documents found"
       emptyDescription="Upload a document or adjust the current filters."
-      primaryAction="Upload document"
+      primaryAction="Back to dashboard"
     />
   );
 }

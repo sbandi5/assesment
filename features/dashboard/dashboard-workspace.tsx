@@ -15,6 +15,7 @@ import {
   Upload,
   Users,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DeadlineCard, MetricCard, QuickActionCard, RecentActivityCard } from "@/components/cards";
 import { BarChartPlaceholder } from "@/components/charts";
@@ -210,6 +211,7 @@ function ConfidenceChart() {
 }
 
 export function DashboardWorkspace() {
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [completedTasks, setCompletedTasks] = useState<string[]>([]);
   const [announcement, setAnnouncement] = useState("");
@@ -219,9 +221,9 @@ export function DashboardWorkspace() {
     return () => window.clearTimeout(timeout);
   }, []);
 
-  const runQuickAction = (label: string) => {
-    setAnnouncement(`${label} is ready for the next workflow.`);
-    window.setTimeout(() => setAnnouncement(""), 2_400);
+  const runQuickAction = (label: string, href: string) => {
+    setAnnouncement(`Opening ${label.toLowerCase()}.`);
+    router.push(href);
   };
 
   const refreshDashboard = () => {
@@ -290,19 +292,19 @@ export function DashboardWorkspace() {
                   title="Upload document"
                   description="Add source files to a client workspace"
                   icon={Upload}
-                  onClick={() => runQuickAction("Upload document")}
+                  onClick={() => runQuickAction("Upload document", "/documents")}
                 />
                 <QuickActionCard
                   title="New client"
                   description="Create a client workspace"
                   icon={Users}
-                  onClick={() => runQuickAction("New client")}
+                  onClick={() => runQuickAction("New client", "/clients")}
                 />
                 <QuickActionCard
                   title="Start return"
                   description="Open a new return engagement"
                   icon={FilePlus2}
-                  onClick={() => runQuickAction("Start return")}
+                  onClick={() => runQuickAction("Start return", "/returns")}
                 />
               </div>
             </section>

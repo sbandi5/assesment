@@ -8,7 +8,7 @@ export default function MessagesPage() {
       icon={MessagesSquare}
       emptyTitle="Your inbox is clear"
       emptyDescription="New client and internal conversations will appear here."
-      primaryAction="New message"
+      primaryAction="Back to dashboard"
     />
   );
 }

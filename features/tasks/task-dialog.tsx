@@ -101,7 +101,7 @@ export function TaskDialog({
   });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-[88vh] max-w-[42rem] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">
             {task ? "Edit task" : "Create task"}

@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
-import { Filter, Plus, Search } from "lucide-react";
+import { ArrowLeft, Filter, Search } from "lucide-react";
+import Link from "next/link";
 import { ContentSection, PageLayout, Toolbar } from "@/components/layout/page-layout";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,8 @@ export function PlaceholderPage({
   icon,
   emptyTitle,
   emptyDescription,
-  primaryAction = "Create new",
+  primaryAction = "Back to dashboard",
+  primaryHref = "/dashboard",
 }: {
   title: string;
   description: string;
@@ -19,16 +21,20 @@ export function PlaceholderPage({
   emptyTitle: string;
   emptyDescription: string;
   primaryAction?: string;
+  primaryHref?: string;
 }) {
   return (
     <PageLayout
       title={title}
       description={description}
       actions={
-        <Button>
-          <Plus className="size-4" />
+        <Link
+          href={primaryHref}
+          className="bg-primary text-primary-foreground inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold hover:brightness-95"
+        >
+          <ArrowLeft className="size-4" />
           {primaryAction}
-        </Button>
+        </Link>
       }
       toolbar={
         <Toolbar>
