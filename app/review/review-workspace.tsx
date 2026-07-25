@@ -37,6 +37,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { environment } from "@/src/config/env";
 import {
   useDebounce,
   useDocument,
@@ -90,9 +91,13 @@ export function ReviewWorkspace() {
         description="Validate extracted tax data against source documents before it reaches the return."
         actions={
           <div className="flex items-center gap-2">
-            <Badge variant="info" className="gap-1.5">
-              <LoaderCircle className="size-3 animate-spin" />
-              AI analysis active
+            <Badge variant={environment.useMockDocumentApi ? "success" : "info"} className="gap-1.5">
+              {environment.useMockDocumentApi ? (
+                <CheckCircle2 className="size-3" />
+              ) : (
+                <LoaderCircle className="size-3 animate-spin" />
+              )}
+              {environment.useMockDocumentApi ? "Demo analysis ready" : "AI analysis active"}
             </Badge>
             <Button size="sm" onClick={() => router.push("/tasks")}>
               <CheckCircle2 className="size-4" />
@@ -111,6 +116,7 @@ export function ReviewWorkspace() {
           onQueryChange={setQuery}
           documents={documents}
           total={documentsQuery.data?.metadata.pagination?.total ?? documents.length}
+          dataSource={environment.useMockDocumentApi ? "Demo dataset" : "API connected"}
           activeDocumentId={activeDocumentId}
           onSelect={selectDocument}
         />
@@ -169,6 +175,7 @@ function DocumentListPanel({
   onQueryChange,
   documents,
   total,
+  dataSource,
   activeDocumentId,
   onSelect,
 }: {
@@ -179,6 +186,7 @@ function DocumentListPanel({
   onQueryChange(value: string): void;
   documents: ReviewDocument[];
   total: number;
+  dataSource: string;
   activeDocumentId: string;
   onSelect(document: ReviewDocument): void;
 }) {
@@ -195,7 +203,9 @@ function DocumentListPanel({
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold">Source documents</h2>
-            <p className="text-muted-foreground mt-0.5 text-xs">{total} files · API connected</p>
+            <p className="text-muted-foreground mt-0.5 text-xs">
+              {total} files · {dataSource}
+            </p>
           </div>
           <Button size="icon" variant="outline" className="size-8" aria-label="Upload document">
             <Upload className="size-3.5" />
@@ -614,7 +624,9 @@ function RecommendationPanel({
               <div>
                 <p className="text-sm font-semibold">Audit trail enabled</p>
                 <p className="text-muted-foreground mt-1 text-xs leading-5">
-                  Review decisions are persisted by the Ledgerly document review API.
+                  {environment.useMockDocumentApi
+                    ? "Review decisions are retained for this demo session and reset on reload."
+                    : "Review decisions are persisted by the Ledgerly document review API."}
                 </p>
               </div>
             </div>
@@ -806,9 +818,14 @@ function toReviewDocument(document: APIDocumentSummary): ReviewDocument {
     name: document.display_name,
     type,
     form: type,
-    client: document.client_id ? `Client ${document.client_id.slice(0, 8)}` : "Unassigned client",
+    client:
+      document.client_id === "client-olivia-martin"
+        ? "Olivia Martin"
+        : document.client_id
+          ? `Client ${document.client_id.slice(0, 8)}`
+          : "Unassigned client",
     pages: Math.max(1, document.page_count),
-    size: `${document.page_count} ${document.page_count === 1 ? "page" : "pages"}`,
+    size: "",
     status: processingStatus[document.processing_status],
     updatedAt: new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(
       new Date(document.updated_at),

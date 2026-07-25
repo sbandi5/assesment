@@ -1,4 +1,6 @@
 import { request } from "@/src/api/client";
+import { environment } from "@/src/config/env";
+import { mockDocumentReviewService } from "./document-review.mock";
 
 export type DocumentProcessingStatus = "pending" | "queued" | "processing" | "processed" | "failed";
 export type DocumentReviewStatus = "unreviewed" | "needs_review" | "verified" | "rejected";
@@ -153,24 +155,36 @@ const toQueryParams = (params: DocumentListParams) => ({
 
 export const documentReviewService = {
   listDocuments(params: DocumentListParams = {}, signal?: AbortSignal) {
+    if (environment.useMockDocumentApi) {
+      return mockDocumentReviewService.listDocuments(params, signal);
+    }
     return request<BackendAPIResponse<APIDocumentSummary[]>>(
       { method: "GET", url: "/documents", params: toQueryParams(params) },
       signal,
     );
   },
   getDocument(documentId: string, signal?: AbortSignal) {
+    if (environment.useMockDocumentApi) {
+      return mockDocumentReviewService.getDocument(documentId, signal);
+    }
     return request<BackendAPIResponse<APIDocumentDetail>>(
       { method: "GET", url: `/documents/${documentId}` },
       signal,
     );
   },
   listPages(documentId: string, signal?: AbortSignal) {
+    if (environment.useMockDocumentApi) {
+      return mockDocumentReviewService.listPages(documentId, signal);
+    }
     return request<BackendAPIResponse<APIDocumentPage[]>>(
       { method: "GET", url: `/documents/${documentId}/pages` },
       signal,
     );
   },
   listRecommendations(documentId: string, signal?: AbortSignal) {
+    if (environment.useMockDocumentApi) {
+      return mockDocumentReviewService.listRecommendations(documentId, signal);
+    }
     return request<BackendAPIResponse<APIRecommendation[]>>(
       { method: "GET", url: `/documents/${documentId}/recommendations` },
       signal,
@@ -181,6 +195,9 @@ export const documentReviewService = {
     payload: RecommendationUpdatePayload,
     signal?: AbortSignal,
   ) {
+    if (environment.useMockDocumentApi) {
+      return mockDocumentReviewService.updateRecommendation(recommendationId, payload, signal);
+    }
     return request<BackendAPIResponse<APIRecommendation>, RecommendationUpdatePayload>(
       { method: "PATCH", url: `/recommendations/${recommendationId}`, data: payload },
       signal,
@@ -192,6 +209,14 @@ export const documentReviewService = {
     reviewerId: string,
     signal?: AbortSignal,
   ) {
+    if (environment.useMockDocumentApi) {
+      return mockDocumentReviewService.decideRecommendation(
+        recommendationId,
+        decision,
+        reviewerId,
+        signal,
+      );
+    }
     return request<
       BackendAPIResponse<APIRecommendation>,
       { reviewer_id: string; reviewer_note?: string }

@@ -63,13 +63,10 @@ cp .env.example .env.local
 npm run dev
 ```
 
-The development server prints its local URL. Validation commands:
+The development server prints its local URL. Run the complete frontend quality gate with:
 
 ```bash
-npx tsc --noEmit --incremental false
-npm run lint
-npm run build
-npm test
+npm run check
 ```
 
 ### Backend
@@ -116,7 +113,7 @@ mypy app
 
 ## API
 
-The frontend service base URL is configured with `NEXT_PUBLIC_API_URL` and defaults to `http://localhost:8000/api/v1`.
+The frontend defaults to a deterministic document-review demo transport so the assessment remains self-contained. Set `NEXT_PUBLIC_USE_MOCK_DOCUMENT_API=false` to use the service configured by `NEXT_PUBLIC_API_URL`, which defaults to `http://localhost:8000/api/v1`.
 
 Document-review endpoints:
 
@@ -157,7 +154,7 @@ The detailed presenter script is in [DEMO_FLOW.md](docs/DEMO_FLOW.md).
 
 - This is a case-study application, not a production tax filing system.
 - Most product data and actions are local mocks and reset after reload.
-- The document-review API requires PostgreSQL plus seeded data; without it, document and recommendation screens show their recoverable error state.
+- Live document-review integration requires PostgreSQL plus seeded data; the default assessment experience uses the typed in-memory transport.
 - Authentication, authorization enforcement, OCR, file storage, and live AI inference are not implemented.
 - Upload, export, attachment, workspace, account, and some placeholder-module actions are intentionally presentation-only.
 - Messages, reports, settings, and onboarding are lightweight placeholders.
